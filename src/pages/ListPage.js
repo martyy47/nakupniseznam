@@ -5,11 +5,22 @@ import api from "../api";
 import { useApiRequest } from "../hooks/useApiRequest";
 import LoadingIndicator from "../components/LoadingIndicator";
 import ErrorMessage from "../components/ErrorMessage";
+import SettingsModal from "../components/SettingsModal";
+import IconSettings from "../components/icons/IconSettings";
+import { useTheme } from "../components/theme/ThemeContext";
+import { useLanguage } from "../components/language/LanguageContext";
 
 const CURRENT_USER_ID = "user-1";
+const CURRENT_USER = {
+  id: "user-1",
+  name: "Matyáš Novák",
+  email: "matyas.novak@example.com",
+};
 
 export default function ListPage() {
   const nav = useNavigate();
+  const { theme, setTheme } = useTheme();
+  const { t } = useLanguage();
 
   const {
     status,
@@ -22,6 +33,8 @@ export default function ListPage() {
   useEffect(() => {
     loadLists();
   }, [loadLists]);
+
+  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
 
   // ✅ /list = vždy jen nearchivované seznamy
   const visibleLists = useMemo(() => {
@@ -51,7 +64,7 @@ export default function ListPage() {
       setLists((prev) => (prev || []).filter((l) => l.id !== toDelete.id));
     } catch (e) {
       console.error(e);
-      alert("Nepodařilo se smazat seznam.");
+      alert(t("list.error.delete"));
     } finally {
       setToDelete(null);
     }
@@ -59,23 +72,42 @@ export default function ListPage() {
 
   const cancelDelete = () => setToDelete(null);
 
+  const settingsButton = (
+    <button
+      style={s.settingsButton}
+      onClick={() => setIsSettingsOpen(true)}
+      title={t("settings.title")}
+    >
+      <IconSettings size={20} />
+    </button>
+  );
+
   // 🔄 PENDING
   if (status === "pending" && !lists) {
     return (
       <div style={s.page}>
         <header style={s.header}>
-          <h1>Nákupní seznamy</h1>
+          <h1>{t("list.title")}</h1>
           <div style={s.headerRight}>
             <button style={s.secondaryButton} onClick={openArchivePage}>
-              Zobrazit archivované
+              {t("list.button.showArchived")}
             </button>
             <button style={s.primaryButton} onClick={openNewPage}>
-              Nový seznam
+              {t("list.button.new")}
             </button>
+            {settingsButton}
           </div>
         </header>
 
-        <LoadingIndicator text="Načítám nákupní seznamy..." />
+        <LoadingIndicator text={t("list.loading")} />
+
+        <SettingsModal
+          open={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          theme={theme}
+          onThemeChange={setTheme}
+          user={CURRENT_USER}
+        />
       </div>
     );
   }
@@ -85,21 +117,30 @@ export default function ListPage() {
     return (
       <div style={s.page}>
         <header style={s.header}>
-          <h1>Nákupní seznamy</h1>
+          <h1>{t("list.title")}</h1>
           <div style={s.headerRight}>
             <button style={s.secondaryButton} onClick={openArchivePage}>
-              Zobrazit archivované
+              {t("list.button.showArchived")}
             </button>
             <button style={s.primaryButton} onClick={openNewPage}>
-              Nový seznam
+              {t("list.button.new")}
             </button>
+            {settingsButton}
           </div>
         </header>
 
         <ErrorMessage
-          message="Nepodařilo se načíst nákupní seznamy."
+          message={t("list.error.load")}
           detail={error?.message}
           onRetry={loadLists}
+        />
+
+        <SettingsModal
+          open={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          theme={theme}
+          onThemeChange={setTheme}
+          user={CURRENT_USER}
         />
       </div>
     );
@@ -109,32 +150,40 @@ export default function ListPage() {
   return (
     <div style={s.page}>
       <header style={s.header}>
-        <h1>Nákupní seznamy</h1>
+        <h1>{t("list.title")}</h1>
 
         <div style={s.headerRight}>
           <button style={s.secondaryButton} onClick={openArchivePage}>
-            Zobrazit archivované
+            {t("list.button.showArchived")}
           </button>
 
           <button style={s.primaryButton} onClick={openNewPage}>
-            Nový seznam
+            {t("list.button.new")}
           </button>
+
+          {settingsButton}
         </div>
       </header>
 
       <div style={s.grid}>
         {visibleLists.length === 0 && (
-          <div style={s.emptyText}>Žádné seznamy k zobrazení.</div>
+          <div style={s.emptyText}>{t("list.empty")}</div>
         )}
 
         {visibleLists.map((list) => {
           const isOwner = list.ownerId === CURRENT_USER_ID;
+          const itemCount = Array.isArray(list.items) ? list.items.length : 0;
+
           return (
             <div key={list.id} style={s.card}>
               <div style={s.cardTitle}>{list.name}</div>
 
               <div style={s.ownerNote}>
-                Vlastník: {isOwner ? "Vy" : list.ownerName}
+                {t("list.owner")}: {isOwner ? t("list.owner.you") : list.ownerName}
+              </div>
+
+              <div style={s.ownerNote}>
+                {t("list.itemsCount")}: {itemCount}
               </div>
 
               <div style={s.cardButtons}>
@@ -142,7 +191,7 @@ export default function ListPage() {
                   style={s.detailButton}
                   onClick={() => openDetail(list.id)}
                 >
-                  Zobrazit detail
+                  {t("list.button.detail")}
                 </button>
 
                 {isOwner && (
@@ -150,7 +199,7 @@ export default function ListPage() {
                     style={s.deleteButton}
                     onClick={() => askDelete(list)}
                   >
-                    Smazat
+                    {t("list.button.delete")}
                   </button>
                 )}
               </div>
@@ -163,22 +212,32 @@ export default function ListPage() {
       {toDelete && (
         <div style={s.modalOverlay}>
           <div style={s.modal}>
-            <h3>Smazat nákupní seznam</h3>
+            <h3>{t("list.delete.title")}</h3>
             <p>
-              Opravdu chceš smazat <strong>{toDelete.name}</strong>?
+              {t("list.delete.questionPrefix")}{" "}
+              <strong>{toDelete.name}</strong>?
             </p>
 
             <div style={s.modalButtons}>
               <button style={s.cancelButton} onClick={cancelDelete}>
-                Zrušit
+                {t("list.delete.cancel")}
               </button>
               <button style={s.deleteButton} onClick={confirmDelete}>
-                Smazat
+                {t("list.delete.confirm")}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Uživatelské nastavení */}
+      <SettingsModal
+        open={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        theme={theme}
+        onThemeChange={setTheme}
+        user={CURRENT_USER}
+      />
     </div>
   );
 }
@@ -186,10 +245,11 @@ export default function ListPage() {
 const s = {
   page: {
     minHeight: "100vh",
-    background: "#eef1f7",
+    background: "var(--bg-page)",
     padding: "40px 60px",
     fontFamily: "Arial, sans-serif",
     boxSizing: "border-box",
+    color: "var(--text-main)",
   },
   header: {
     display: "flex",
@@ -208,26 +268,28 @@ const s = {
     gap: 24,
   },
   card: {
-    background: "#fff",
+    background: "var(--bg-card)",
     padding: 22,
     borderRadius: 16,
     boxShadow: "0 6px 18px rgba(0,0,0,0.1)",
     transition: "0.15s",
+    border: "1px solid var(--border-color)",
   },
   cardTitle: {
     fontSize: 19,
     fontWeight: 600,
     marginBottom: 8,
-    color: "#111",
+    color: "var(--text-main)",
   },
   ownerNote: {
     fontSize: 13,
-    color: "#555",
-    marginBottom: 12,
+    color: "var(--text-muted)",
+    marginBottom: 6,
   },
   cardButtons: {
     display: "flex",
     justifyContent: "space-between",
+    marginTop: 8,
   },
   detailButton: {
     background: "#f1f5f9",
@@ -238,7 +300,7 @@ const s = {
     fontWeight: 500,
   },
   deleteButton: {
-    background: "#fee2e2",
+    background: "var(--delete-bg)",
     border: "1px solid #ee1111ff",
     color: "#ee1111ff",
     padding: "7px 16px",
@@ -267,7 +329,7 @@ const s = {
     fontSize: 14,
   },
   emptyText: {
-    color: "#666",
+    color: "var(--text-muted)",
     fontStyle: "italic",
   },
   modalOverlay: {
@@ -280,11 +342,13 @@ const s = {
     zIndex: 1000,
   },
   modal: {
-    background: "#fff",
+    background: "var(--bg-card)",
+    color: "var(--text-main)",
     padding: 30,
     borderRadius: 14,
     width: 420,
     boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
+    border: "1px solid var(--border-color)",
   },
   modalButtons: {
     display: "flex",
@@ -300,5 +364,18 @@ const s = {
     cursor: "pointer",
     fontWeight: 500,
     fontSize: 14,
+  },
+  settingsButton: {
+    background: "#e5e7eb",
+    color: "#111827",
+    width: 42,
+    height: 42,
+    borderRadius: "50%",
+    border: "1px solid #d1d5db",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    transition: "background 0.15s, transform 0.15s",
   },
 };

@@ -2,12 +2,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api";
+import { useLanguage } from "../components/language/LanguageContext";
 
 const CURRENT_USER_ID = "user-1";
 const CURRENT_USER_NAME = "Matyáš Novák";
 
 export default function NewListPage() {
   const nav = useNavigate();
+  const { t } = useLanguage();
 
   const [name, setName] = useState("");
   const [items, setItems] = useState([]); // nový seznam je prázdný
@@ -30,8 +32,7 @@ export default function NewListPage() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      // místo alert("Zadej název seznamu.");
-      setDialogMessage("Zadejte název seznamu.");
+      setDialogMessage(t("newList.validation.nameRequired"));
       return;
     }
     setSaving(true);
@@ -45,8 +46,7 @@ export default function NewListPage() {
       nav("/list");
     } catch (e) {
       console.error(e);
-      // místo alert("Nepodařilo se uložit nový seznam.");
-      setDialogMessage("Nepodařilo se uložit nový seznam.");
+      setDialogMessage(t("newList.error.save"));
     } finally {
       setSaving(false);
     }
@@ -61,14 +61,12 @@ export default function NewListPage() {
       <div style={s.container}>
         <header style={s.header}>
           <div>
-            <h1 style={s.title}>Nový nákupní seznam</h1>
-            <p style={s.subtitle}>
-              Vytvoř si nový seznam a přidej položky.
-            </p>
+            <h1 style={s.title}>{t("newList.title")}</h1>
+            <p style={s.subtitle}>{t("newList.subtitle")}</p>
           </div>
           <div>
             <Link to="/list" style={s.linkBack}>
-              ← Zpět na přehled
+              ← {t("newList.backToList")}
             </Link>
           </div>
         </header>
@@ -76,38 +74,37 @@ export default function NewListPage() {
         <div style={s.card}>
           {/* Název seznamu */}
           <div style={s.field}>
-            <label style={s.label}>Název seznamu</label>
+            <label style={s.label}>{t("newList.field.name")}</label>
             <input
               style={s.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Zadejte název seznamu"
+              placeholder={t("newList.field.name.placeholder")}
             />
           </div>
 
           {/* Vlastník */}
           <div style={s.field}>
-            <label style={s.label}>Vlastník</label>
+            <label style={s.label}>{t("newList.field.owner")}</label>
             <div style={s.readonlyBox}>{CURRENT_USER_NAME}</div>
           </div>
 
           {/* Členové */}
           <div style={s.field}>
-            <label style={s.label}>Členové</label>
+            <label style={s.label}>{t("newList.field.members")}</label>
             <input
               style={{
                 ...s.input,
-                color: "#6b7280", // světle šedý text
-                background: "#fff", // stejné jako Název seznamu
+                color: "var(--text-muted)",
               }}
-              value="Zatím žádní členové"
+              value={t("newList.field.members.placeholder")}
               readOnly
             />
           </div>
 
           {/* Položky */}
           <div style={s.field}>
-            <label style={s.label}>Položky</label>
+            <label style={s.label}>{t("newList.field.items")}</label>
 
             <ul style={s.itemsList}>
               {items.map((it, i) => (
@@ -117,25 +114,25 @@ export default function NewListPage() {
                     style={s.deleteSmallButton}
                     onClick={() => removeItem(i)}
                   >
-                    Smazat
+                    {t("newList.button.deleteItem")}
                   </button>
                 </li>
               ))}
               {items.length === 0 && (
-                <li style={s.emptyText}>Zatím nemáš žádné položky.</li>
+                <li style={s.emptyText}>{t("newList.items.empty")}</li>
               )}
             </ul>
 
             <div style={s.addRow}>
               <input
                 style={s.input}
-                placeholder="Nová položka"
+                placeholder={t("newList.items.newPlaceholder")}
                 value={newItem}
                 onChange={(e) => setNewItem(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addItem()}
               />
               <button style={s.secondaryButton} onClick={addItem}>
-                Přidat položku
+                {t("newList.items.addButton")}
               </button>
             </div>
           </div>
@@ -143,14 +140,16 @@ export default function NewListPage() {
           {/* Spodní tlačítka */}
           <div style={s.footerButtons}>
             <button style={s.cancelButton} onClick={handleCancel}>
-              Zrušit
+              {t("newList.buttons.cancel")}
             </button>
             <button
               style={s.primaryButton}
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? "Ukládám..." : "Uložit seznam"}
+              {saving
+                ? t("newList.buttons.saving")
+                : t("newList.buttons.save")}
             </button>
           </div>
         </div>
@@ -160,14 +159,14 @@ export default function NewListPage() {
       {dialogMessage && (
         <div style={s.modalOverlay}>
           <div style={s.modal}>
-            <h2 style={s.modalTitle}>Upozornění</h2>
+            <h2 style={s.modalTitle}>{t("newList.modal.title")}</h2>
             <p style={s.modalText}>{dialogMessage}</p>
             <div style={s.modalButtons}>
               <button
                 style={s.primaryButton}
                 onClick={() => setDialogMessage(null)}
               >
-                OK
+                {t("newList.modal.ok")}
               </button>
             </div>
           </div>
@@ -180,11 +179,12 @@ export default function NewListPage() {
 const s = {
   page: {
     minHeight: "100vh",
-    background: "#eef1f7",
+    background: "var(--bg-page)",
     padding: "40px 60px",
     fontFamily: "Arial, sans-serif",
     boxSizing: "border-box",
     position: "relative",
+    color: "var(--text-main)",
   },
   container: {
     maxWidth: 900,
@@ -202,7 +202,7 @@ const s = {
   },
   subtitle: {
     margin: "6px 0 0",
-    color: "#4b5563",
+    color: "var(--text-muted)",
     fontSize: 14,
   },
   linkBack: {
@@ -212,10 +212,11 @@ const s = {
   },
 
   card: {
-    background: "#fff",
+    background: "var(--bg-card)",
     borderRadius: 16,
     padding: 24,
     boxShadow: "0 6px 18px rgba(0,0,0,0.1)",
+    border: "1px solid var(--border-color)",
   },
 
   field: {
@@ -231,16 +232,19 @@ const s = {
     width: "100%",
     padding: "10px 12px",
     borderRadius: 8,
-    border: "1px solid #cbd5e1",
+    border: "1px solid var(--border-color)",
     fontSize: 15,
     boxSizing: "border-box",
+    background: "var(--bg-card)",
+    color: "var(--text-main)",
   },
   readonlyBox: {
     padding: "10px 12px",
     borderRadius: 8,
-    background: "#f3f4f6",
-    border: "1px solid #e5e7eb",
+    background: "var(--bg-page)",
+    border: "1px solid var(--border-color)",
     fontSize: 15,
+    color: "var(--text-main)",
   },
 
   itemsList: {
@@ -248,20 +252,20 @@ const s = {
     padding: 0,
     margin: "0 0 10px",
     borderRadius: 8,
-    border: "1px solid #e5e7eb",
-    background: "#f9fafb",
+    border: "1px solid var(--border-color)",
+    background: "var(--bg-card)",
   },
   itemRow: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
     padding: "8px 10px",
-    borderBottom: "1px solid #e5e7eb",
+    borderBottom: "1px solid var(--border-color)",
   },
   emptyText: {
     padding: "8px 10px",
     fontStyle: "italic",
-    color: "#6b7280",
+    color: "var(--text-muted)",
   },
   addRow: {
     display: "flex",
@@ -308,7 +312,7 @@ const s = {
     whiteSpace: "nowrap",
   },
   deleteSmallButton: {
-    background: "#fee2e2",
+    background: "var(--delete-bg)",
     color: "#ee1111ff",
     padding: "6px 12px",
     borderRadius: 8,
@@ -328,12 +332,14 @@ const s = {
     zIndex: 1000,
   },
   modal: {
-    background: "#ffffff",
+    background: "var(--bg-card)",
+    color: "var(--text-main)",
     borderRadius: 16,
     padding: 24,
     maxWidth: 420,
     width: "90%",
     boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
+    border: "1px solid var(--border-color)",
   },
   modalTitle: {
     margin: 0,
@@ -344,7 +350,7 @@ const s = {
     marginTop: 12,
     marginBottom: 20,
     fontSize: 14,
-    color: "#4b5563",
+    color: "var(--text-muted)",
   },
   modalButtons: {
     display: "flex",
